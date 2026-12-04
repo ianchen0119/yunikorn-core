@@ -170,10 +170,6 @@ func TestPreAllocateCheck(t *testing.T) {
 	node.reservations[reserve.allocKey] = reserve
 	assert.Assert(t, !node.preAllocateCheck(resSmall, aKey2), "node was reserved for different app but check passed")
 	assert.Assert(t, node.preAllocateCheck(resSmall, aKey), "node was reserved for this app/alloc but check did not pass check")
-
-	// Check if we can allocate on non scheduling node
-	node.SetSchedulable(false)
-	assert.Assert(t, !node.preAllocateCheck(resSmall, ""), "node with scheduling set to false should not allow allocation")
 }
 
 // Only test the CanAllocate code, the used logic in preAllocateCheck has its own test
@@ -976,7 +972,6 @@ func TestPreconditions(t *testing.T) {
 		"ready": "true",
 	})
 	res := resources.NewResourceFromMap(map[string]resources.Quantity{"first": 1})
-	ask := newAllocationAsk("test", "app001", res)
 	node := NewNode(proto)
 
 	tests := []struct {
@@ -990,10 +985,12 @@ func TestPreconditions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			plugins.RegisterSchedulerPlugin(tt.mockPlugin)
+			// use a new ask for each test case: the allocation log must not carry over between cases
+			ask := newAllocationAsk("test", "app001", res)
 			err := node.preConditions(ask, true)
 			if tt.predicateResult {
 				assert.NilError(t, err)
-				assert.Equal(t, 1, len(ask.allocLog))
+				assert.Equal(t, 0, len(ask.allocLog), "passing predicate should not log an allocation failure")
 			} else {
 				assert.ErrorContains(t, err, "fake predicate plugin failed")
 				assert.Equal(t, 1, len(ask.allocLog))

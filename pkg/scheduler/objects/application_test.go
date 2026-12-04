@@ -2285,6 +2285,15 @@ func TestFinishedTime(t *testing.T) {
 	app.DetachQueueForCompletion()
 	assert.Assert(t, !app.finishedTime.IsZero())
 	assert.Assert(t, !app.FinishedTime().IsZero())
+
+	// when app is rejected, finishedTime is set by the state transition
+	app1 := newApplication(appID2, "default", "root.unknown")
+	assert.Assert(t, app1.FinishedTime().IsZero())
+	err := app1.HandleApplicationEvent(RejectApplication)
+	assert.NilError(t, err, "unexpected error rejecting application")
+	assert.Assert(t, app1.IsRejected(), "application should be rejected")
+	assert.Assert(t, !app1.finishedTime.IsZero())
+	assert.Assert(t, !app1.FinishedTime().IsZero())
 }
 
 func TestCanReplace(t *testing.T) {
