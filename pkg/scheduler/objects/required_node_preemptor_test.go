@@ -208,7 +208,7 @@ func TestFilterAllocations(t *testing.T) {
 	asks = prepareAllocationAsks(t, node)
 	result = p1.filterAllocations()
 	verifyFilterResult(t, 10, 0, 0, 10, 0, 0, result)
-	filteredAllocations = p.getAllocations()
+	filteredAllocations = p1.getAllocations()
 
 	// allocations are not even considered as there is no match. of course, no victims
 	assert.Equal(t, len(filteredAllocations), 0)

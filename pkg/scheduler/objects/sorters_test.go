@@ -124,9 +124,17 @@ func TestSortQueuesWithGuarantees(t *testing.T) {
 	q0.allocatedResource = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 400, "vcore": 200})
 	q1.guaranteedResource = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 400, "vcore": 300})
 	q1.allocatedResource = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 200, "vcore": 150})
+	// q0, q1 and q2 tie on fairness and priority: the queue with the most pending resources sorts first
+	// pending: q0:100, q1:300, q2:200
+	q0.pending = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 100, "vcore": 100})
+	q1.pending = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 300, "vcore": 300})
+	q2.pending = resources.NewResourceFromMap(map[string]resources.Quantity{"memory": 200, "vcore": 200})
 	queues = []*Queue{q0, q1, q2, q3}
 	sorted = sortQueue(fairMaxList(queues, fairMaxResources), policies.FairSortPolicy, false)
-	assert.Equal(t, queueNames(sorted), queueNames([]*Queue{q3, q0, q1, q2}), "fair - pending resource")
+	assert.Equal(t, queueNames(sorted), queueNames([]*Queue{q3, q1, q2, q0}), "fair - pending resource")
+	queues = []*Queue{q0, q1, q2, q3}
+	sorted = sortQueue(fairMaxList(queues, fairMaxResources), policies.FairSortPolicy, true)
+	assert.Equal(t, queueNames(sorted), queueNames([]*Queue{q3, q1, q2, q0}), "fair - pending resource - priority")
 }
 
 // queue guaranteed resource is not set (same as a zero resource)
