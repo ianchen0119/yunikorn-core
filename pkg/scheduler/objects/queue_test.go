@@ -1903,7 +1903,7 @@ func TestOutstandingMultipleApps(t *testing.T) {
 
 	leafTotal := make([]*Allocation, 0)
 	leaf.getOutStandingRequestsInternal(nil, &leafTotal)
-	assert.Equal(t, len(rootTotal), 2)
+	assert.Equal(t, len(leafTotal), 2)
 }
 
 // checks proper headroom calculation with multiple leafs

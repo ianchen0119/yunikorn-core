@@ -64,7 +64,6 @@ func TestApplicationHistoryTracking(t *testing.T) {
 	assert.Equal(t, 2, len(eventsDao.EventRecords), "number of events generated")
 	verifyQueueEvents(t, eventsDao.EventRecords)
 	events, uuid := getEventsFromStream(t, true, stream, 3)
-	assert.NilError(t, err)
 	assert.Assert(t, uuid != "")
 	verifyQueueEvents(t, events)
 
@@ -92,7 +91,6 @@ func TestApplicationHistoryTracking(t *testing.T) {
 	assert.Equal(t, 5, len(eventsDao.EventRecords), "number of events generated")
 	verifyNodeAddedAndQueueMaxSetEvents(t, eventsDao.EventRecords[2:])
 	events, _ = getEventsFromStream(t, false, stream, 3)
-	assert.NilError(t, err)
 	verifyNodeAddedAndQueueMaxSetEvents(t, events)
 
 	// Add application & check events
@@ -107,7 +105,6 @@ func TestApplicationHistoryTracking(t *testing.T) {
 	assert.Equal(t, 7, len(eventsDao.EventRecords), "number of events generated")
 	verifyAppAddedEvents(t, eventsDao.EventRecords[5:])
 	events, _ = getEventsFromStream(t, false, stream, 2)
-	assert.NilError(t, err)
 	verifyAppAddedEvents(t, events)
 
 	// Add allocation ask & check events
@@ -173,7 +170,6 @@ func TestApplicationHistoryTracking(t *testing.T) {
 	assert.NilError(t, err, "number of events generated")
 	verifyAllocationCancelledEvents(t, eventsDao.EventRecords[13:])
 	events, _ = getEventsFromStream(t, false, stream, 4)
-	assert.NilError(t, err)
 	verifyAllocationCancelledEvents(t, events)
 }
 
