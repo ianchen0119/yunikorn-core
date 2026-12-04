@@ -61,7 +61,7 @@ var (
 
 func TestUserManagerOnceInitialization(t *testing.T) {
 	manager := GetUserManager()
-	assert.Equal(t, manager, manager)
+	assert.Assert(t, manager != nil, "user manager should be initialised")
 	manager1 := GetUserManager()
 	assert.Equal(t, manager, manager1)
 }

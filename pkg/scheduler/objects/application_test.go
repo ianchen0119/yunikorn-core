@@ -209,6 +209,7 @@ func TestNewApplicationWithAnnotationUpdate(t *testing.T) {
 	}
 	app = NewApplication(siApp, user, nil, "")
 	maxApps = app.GetMaxApps()
+	guaranteed = app.GetGuaranteedResource()
 	maxResource = app.GetMaxResource()
 	assert.Assert(t, guaranteed == nil, "guaranteed resource should have not been set")
 	assert.Assert(t, maxResource == nil, "maximum resource should have not been set")
@@ -221,6 +222,7 @@ func TestNewApplicationWithAnnotationUpdate(t *testing.T) {
 	}
 	app = NewApplication(siApp, user, nil, "")
 	maxApps = app.GetMaxApps()
+	guaranteed = app.GetGuaranteedResource()
 	maxResource = app.GetMaxResource()
 	assert.Assert(t, guaranteed == nil, "guaranteed resource should have not been set")
 	assert.Assert(t, maxResource == nil, "maximum resource should have not been set")
@@ -1516,16 +1518,13 @@ func TestReplaceAllocationTracking(t *testing.T) {
 	ph3.SetInstanceType(instType1)
 	err1 := app.AddAllocation(ph1)
 	assert.NilError(t, err1)
-	assert.NilError(t, err, "could not add ask")
 	app.addPlaceholderData(ph1)
 	assert.Equal(t, true, app.HasPlaceholderAllocation())
 	err2 := app.AddAllocation(ph2)
 	assert.NilError(t, err2)
-	assert.NilError(t, err, "could not add ask")
 	app.addPlaceholderData(ph2)
 	err3 := app.AddAllocation(ph3)
 	assert.NilError(t, err3)
-	assert.NilError(t, err, "could not add ask")
 	app.addPlaceholderData(ph3)
 
 	ph1.SetBindTime(time.Now().Add(-10 * time.Second))
@@ -3309,8 +3308,8 @@ func TestAllocationEvents(t *testing.T) { //nolint:funlen
 	assert.Equal(t, si.EventRecord_APP, records[1].Type)
 	assert.Equal(t, si.EventRecord_REMOVE, records[1].EventChangeType)
 	assert.Equal(t, si.EventRecord_ALLOC_REPLACED, records[1].EventChangeDetail)
-	assert.Equal(t, alloc1.GetAllocationKey(), records[0].ReferenceID)
-	assert.Equal(t, "app-1", records[0].ObjectID)
+	assert.Equal(t, alloc1.GetAllocationKey(), records[1].ReferenceID)
+	assert.Equal(t, "app-1", records[1].ObjectID)
 
 	// add + remove all
 	err4 := app.AddAllocation(alloc1)
@@ -4395,15 +4394,20 @@ func TestRequiredNodePreemptionFailed(t *testing.T) {
 	assert.Assert(t, !ask2.HasTriggeredPreemption(), "unexpected preemption triggered from ask2")
 	assert.Equal(t, 0, len(releaseEvents), "unexpected number of release events")
 	// check for events
-	noEvents := 0
-	var requestEvt *si.EventRecord
-	for _, event := range mockEvents.Events {
-		if event.Type == si.EventRecord_REQUEST && strings.Contains(strings.ToLower(event.Message), "preemption") {
-			noEvents++
-			requestEvt = event
+	countPreemptionEvents := func() (int, *si.EventRecord) {
+		count := 0
+		var lastEvt *si.EventRecord
+		for _, event := range mockEvents.Events {
+			if event.Type == si.EventRecord_REQUEST && strings.Contains(strings.ToLower(event.Message), "preemption") {
+				count++
+				lastEvt = event
+			}
 		}
+		return count, lastEvt
 	}
+	noEvents, requestEvt := countPreemptionEvents()
 	assert.Equal(t, 1, noEvents, "unexpected number of REQUEST events")
+	assert.Assert(t, requestEvt != nil, "expected a REQUEST event")
 	assert.Equal(t, "Unschedulable request 'ask-2' with required node 'node-1', no preemption victim found", requestEvt.Message)
 	assert.Equal(t, 1, len(ask2.allocLog), "unexpected number of entries in the allocation log")
 	assert.Equal(t, int32(1), ask2.allocLog[common.NoVictimForRequiredNode].Count, "incorrect number of entry count")
@@ -4413,6 +4417,7 @@ func TestRequiredNodePreemptionFailed(t *testing.T) {
 	assert.Assert(t, app.tryReservedAllocate(headRoom, iterator) == nil, "unexpected result from reserved allocation")
 	assert.Assert(t, app.tryReservedAllocate(headRoom, iterator) == nil, "unexpected result from reserved allocation")
 	assert.Assert(t, app.tryReservedAllocate(headRoom, iterator) == nil, "unexpected result from reserved allocation")
+	noEvents, _ = countPreemptionEvents()
 	assert.Equal(t, 1, noEvents, "unexpected number of REQUEST events")
 	assert.Equal(t, int32(4), ask2.allocLog[common.NoVictimForRequiredNode].Count, "incorrect number of entry count")
 }
